@@ -188,8 +188,8 @@ namespace
 
 	struct config
 	{
-		const char *mount_dir;
-		bool use_backslash_sep = true;
+		const char *mount_dir = nullptr;
+		int use_backslash_sep = true;
 	};
 
 	struct folded_leaf
@@ -718,6 +718,14 @@ namespace
 		O(create),
 #undef O
 	};
+
+	constexpr fuse_opt config_opts[] = {
+#define OPT(STR, MEMBER, ...) {STR, offsetof(config, MEMBER), __VA_ARGS__}, {"--" STR, offsetof(config, MEMBER), __VA_ARGS__}
+		OPT("source=%s", mount_dir),
+		OPT("nobssep", use_backslash_sep, 0),
+#undef OPT
+		FUSE_OPT_END
+	};
 }
 
 int main(int argc, char **argv)
@@ -725,8 +733,8 @@ int main(int argc, char **argv)
 	fuse_args args = FUSE_ARGS_INIT(argc, argv);
 
 	config c;
-	// TODO: options
-	//fuse_opt_parse(...)
+	// Ignore the return value; if the arguments are invalid fuse_parse_cmdline will detect it
+	fuse_opt_parse(&args, &c, config_opts, nullptr);
 
 	struct fuse_cmdline_opts opts;
 	if (fuse_parse_cmdline(&args, &opts) != 0)
@@ -736,7 +744,8 @@ int main(int argc, char **argv)
 		// Use the default handler if we're not actually running the filesystem
 		return fuse_main(argc, argv, &ops, nullptr);
 
-	c.mount_dir = opts.mountpoint;
+	if (!c.mount_dir)
+		c.mount_dir = opts.mountpoint;
 
 	auto data_ptr = std::make_unique<data>(c);
 

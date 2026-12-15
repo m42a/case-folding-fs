@@ -21,6 +21,13 @@ cd /bar/data
 
 This will mount `case-folding-fs` over `/bar/data`, run `python /foo/command.py arg1 arg2 arg3`, and then unmount it.
 
+### Runtime Options
+
+There are 2 runtime-configurable options, usable as either `--opt` or `-o opt`:
+
+* `nobssep` prevents the program from interpreting backslashes as directory separators.
+* `source=/some/other/path` allows you to choose a different source directory. Note that the program will still not pick up changes made to the source directory, so this should only be used if you need read-only access to the original. If the source directory is a parent of the child directory, recursing into the child directory (e.g. `case-folding-fs /foo/bar --source=/foo; ls -l /foo/bar`) will deadlock the program.
+
 ### Why should I use this instead of [ciopfs](https://www.brain-dump.org/projects/ciopfs/)?
 
 * It mounts over the existing directory instead of having to use a separate mountpoint.
